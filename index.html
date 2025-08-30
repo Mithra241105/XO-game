@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>XO Game</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>XO Game</h1>
+        <div id="game-board" class="board"></div>
+        <div id="status" class="status"></div>
+        <button id="reset-btn" class="reset-btn">Restart Game</button>
+    </div>
+    <script>
+        const boardElem = document.getElementById('game-board');
+        const statusElem = document.getElementById('status');
+        const resetBtn = document.getElementById('reset-btn');
+        let board = [
+            ["", "", ""],
+            ["", "", ""],
+            ["", "", ""]
+        ];
+        let currentPlayer = "X";
+        let gameActive = true;
+
+        function renderBoard() {
+            boardElem.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.textContent = board[i][j];
+                    cell.dataset.row = i;
+                    cell.dataset.col = j;
+                    cell.onclick = handleCellClick;
+                    boardElem.appendChild(cell);
+                }
+            }
+        }
+
+        function handleCellClick(e) {
+            if (!gameActive) return;
+            const row = e.target.dataset.row;
+            const col = e.target.dataset.col;
+            if (board[row][col]) return;
+            board[row][col] = currentPlayer;
+            renderBoard();
+            checkWinner();
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+            statusElem.textContent = `Player ${currentPlayer}'s turn`;
+        }
+
+        function checkWinner() {
+            fetch('/check_winner', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({board: board})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.winner) {
+                    if (data.winner === 'Draw') {
+                        statusElem.textContent = "It's a Draw!";
+                    } else {
+                        statusElem.textContent = `Player ${data.winner} Wins!`;
+                    }
+                    gameActive = false;
+                }
+            });
+        }
+
+        resetBtn.onclick = function() {
+            board = [
+                ["", "", ""],
+                ["", "", ""],
+                ["", "", ""]
+            ];
+            currentPlayer = "X";
+            gameActive = true;
+            statusElem.textContent = `Player ${currentPlayer}'s turn`;
+            renderBoard();
+        };
+
+        // Initial render
+        statusElem.textContent = `Player ${currentPlayer}'s turn`;
+        renderBoard();
+    </script>
+</body>
+</html>
